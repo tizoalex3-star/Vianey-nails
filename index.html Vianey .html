@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vianey Nails</title>
+<style>
+body{margin:0;background:#2a0c1e;color:#ffe4ee;font:17px system-ui,sans-serif;text-align:center}
+main{max-width:360px;margin:auto;padding:20px}
+h1{font:italic 32px Georgia,serif}
+input,button{box-sizing:border-box;width:100%;padding:14px;margin:6px 0;border-radius:10px;border:1px solid #e0447e;font:inherit}
+button{background:#e0447e;color:#fff;font-weight:700}
+#s{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:16px 0}
+#s i{aspect-ratio:1;border-radius:50%;border:2px dashed #e0447e;display:grid;place-items:center;font-style:normal;font-size:28px}
+#s i.ok{background:#e0447e;border-style:solid}
+#qr{background:#fff;padding:20px;width:max-content;margin:auto;border-radius:12px}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>Vianey Nails</h1>
+<div id="reg" hidden><p>Regístrate para juntar sellos</p><input id="nom" placeholder="Tu nombre"><button id="ok">Registrarme</button></div>
+<div id="card" hidden><h2 id="hola"></h2><p id="msg" role="status"></p><div id="s"></div><p id="info"></p><button id="canje" hidden>Canjear premio (lo toca tu manicurista)</button></div>
+<div id="mio" hidden><p>Escanéame en tu cita y gana tu sello 💅</p><div id="qr"></div></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+var K='mi-tarjeta',T=6,c=null,pendiente=false;
+function $(i){return document.getElementById(i)}
+try{c=JSON.parse(localStorage.getItem(K))}catch(e){}
+function guardar(){try{localStorage.setItem(K,JSON.stringify(c))}catch(e){$('msg').textContent='Ábrelo en Chrome o Safari para guardar tus sellos.'}}
+function pintar(){
+  $('reg').hidden=!!c;$('card').hidden=!c;if(!c)return;
+  $('hola').textContent='Hola, '+c.nombre;
+  $('s').textContent='';
+  for(var i=1;i<=T;i++){var e=document.createElement('i');e.textContent=i<=c.n?'💅':i;if(i<=c.n)e.className='ok';$('s').appendChild(e)}
+  $('info').textContent=c.n>=T?'¡Ganaste tu descuento! Enseña esta pantalla.':c.n>=3?'¡Ya ganaste tu detallito del sello 3! Faltan '+(T-c.n)+' para el descuento.':'Sello 3: detallito. Sello 6: descuento.';
+  $('canje').hidden=c.n<T;
+}
+function sellar(){
+  var hoy=new Date().toDateString();
+  if(c.dia===hoy)$('msg').textContent='Ya tienes tu sello de hoy 😊';
+  else if(c.n<T){c.n++;c.dia=hoy;$('msg').textContent='✅ ¡Ganaste un sello!';guardar()}
+  pendiente=false;pintar();
+}
+function leer(){
+  if(location.hash==='#mi-qr'){
+    $('mio').hidden=false;$('reg').hidden=$('card').hidden=true;
+    if(window.QRCode&&!$('qr').firstChild)new QRCode($('qr'),{text:location.href.split('#')[0]+'#visita',width:240,height:240});
+    return;
+  }
+  $('mio').hidden=true;
+  if(location.hash==='#visita'){pendiente=true;history.replaceState(null,'',location.pathname)}
+  if(c&&pendiente)sellar();else pintar();
+}
+$('ok').onclick=function(){var n=$('nom').value.trim();if(!n)return;c={nombre:n,n:0};guardar();if(pendiente)sellar();else pintar()};
+$('canje').onclick=function(){var b=$('canje');if(b.dataset.seguro){c.n=0;delete b.dataset.seguro;b.textContent='Canjear premio (lo toca tu manicurista)';guardar();pintar()}else{b.dataset.seguro=1;b.textContent='Toca otra vez para canjear'}};
+window.onhashchange=leer;leer();
+</script></body></html>
