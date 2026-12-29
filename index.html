@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tarjetas de uñas</title>
+<meta name="claude:search" content="App de tarjeta de sellos para un negocio de uñas. Se agregan clientas, se ponen sellos, se canjean premios y se envía el avance por WhatsApp. Tarjeta de lealtad tipo perforada.">
+<style>
+:root{color-scheme:light;--bg:#fbeef3;--card:#fff;--ink:#4a1535;--pink:#c2185b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#2a0c1e;--card:#43162f;--ink:#ffe4ee;--pink:#e0447e}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#2a0c1e;--card:#43162f;--ink:#ffe4ee;--pink:#e0447e}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding:16px}
+h1{font:italic 30px Georgia,serif}
+input,textarea,button,a.b{box-sizing:border-box;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--pink);background:var(--card);color:var(--ink)}
+input,textarea{width:100%}
+button,a.b{font-weight:700;text-decoration:none;text-align:center;margin:4px 0}
+.p{background:var(--pink);color:#fff}
+article{background:var(--card);border-radius:16px;padding:14px;margin:12px 0}
+article h2{margin:0 0 8px;font-size:19px}
+.s{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:8px}
+.s i{aspect-ratio:1;border-radius:50%;border:2px dashed var(--pink);display:grid;place-items:center;font-style:normal}
+.s i.ok{background:var(--pink);border-style:solid;color:#fff}
+.a{display:grid;gap:4px}
+summary{margin-top:24px}
+#qr{color:#000;background:#fff;padding:16px;width:max-content;margin:8px auto;border-radius:10px}
+#cli{text-align:center;font-size:18px}#cli .s{grid-template-columns:repeat(3,1fr);gap:14px;font-size:30px}
+[hidden]{display:none!important}
+</style></head><body><main id="cli" hidden><h1>Tu tarjeta de uñas</h1><article><div class="s" id="cs"></div></article><p id="ct"></p></main><main id="app">
+<h1>Tarjetas de uñas</h1>
+<input id="nombre" placeholder="Nombre de la clienta nueva">
+<button class="p" id="add">Agregar clienta</button>
+<p id="aviso" role="status"></p>
+<input id="q" placeholder="Buscar clienta">
+<div id="lista"></div>
+<details><summary>Respaldo</summary>
+<p>Copia este texto y guárdalo en WhatsApp. Si cambias de cel, pégalo aquí y toca Restaurar.</p>
+<textarea id="resp" rows="3"></textarea>
+<button id="rest">Restaurar</button></details>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+var URLAPP=/claude/.test(location.hostname)?'https://claude.ai/artifact/AbQTtfRkp84sXGSTSMTHCb':location.href.split('#')[0];
+var K='sellos-unas',T=6,datos=[];
+function $(i){return document.getElementById(i)}
+try{datos=JSON.parse(localStorage.getItem(K))||[]}catch(e){}
+function guardar(){try{localStorage.setItem(K,JSON.stringify(datos))}catch(e){$('aviso').textContent='Este navegador no está guardando. Ábrelo en Chrome o Safari normal.'}}
+function el(t,txt,c){var e=document.createElement(t);if(txt)e.textContent=txt;if(c)e.className=c;return e}
+function mensaje(c){
+  var f=c.n>=T?'¡Ya ganaste tu descuento!':c.n>=3?'Ya tienes tu detallito del sello 3. Te faltan '+(T-c.n)+' para el descuento.':'Te faltan '+(3-c.n)+' para tu detallito.';
+  return 'Hola '+c.nombre+', tu tarjeta de uñas: '+'💅'.repeat(c.n)+'⚪'.repeat(T-c.n)+' ('+c.n+' de '+T+'). '+f;
+}
+function pintar(){
+  var q=$('q').value.toLowerCase(),L=$('lista');L.textContent='';
+  datos.filter(function(c){return c.nombre.toLowerCase().indexOf(q)>-1}).forEach(function(c){
+    var a=el('article'),s=el('div','','s'),b=el('div','','a');
+    a.appendChild(el('h2',c.nombre));
+    for(var i=1;i<=T;i++)s.appendChild(el('i',i<=c.n?'✓':String(i),i<=c.n?'ok':''));
+    function boton(t,cl,fn){var x=el('button',t,cl);x.onclick=function(){fn();guardar();pintar()};b.appendChild(x)}
+    if(c.n<T)boton('Poner sello','p',function(){c.n++});else boton('Canjear premio y reiniciar','p',function(){c.n=0});
+    var w=el('a','Mandar por WhatsApp','b');w.href='https://wa.me/?text='+encodeURIComponent(mensaje(c));w.target='_blank';w.rel='noopener';b.appendChild(w);
+    var caja=el('div');
+    var v=el('button','Mostrar QR');v.onclick=function(){
+      if(caja.firstChild){caja.textContent='';return}
+      var d=el('div');d.id='qr';caja.appendChild(d);
+      if(!/^http/.test(location.protocol)&&!/claude/.test(location.hostname))d.textContent='Primero sube la app a internet y ábrela desde tu enlace.';else if(window.QRCode)new QRCode(d,{text:URLAPP+'#sellos-'+c.n,width:200,height:200});else d.textContent='No cargó el QR. Revisa tu internet.';
+    };b.appendChild(v);b.appendChild(caja);
+    if(c.n>0)boton('Quitar un sello','',function(){c.n--});
+    a.appendChild(s);a.appendChild(b);L.appendChild(a);
+  });
+  if(!datos.length)L.appendChild(el('p','Agrega a tu primera clienta.'));
+  $('resp').value=JSON.stringify(datos);
+}
+$('add').onclick=function(){var n=$('nombre').value.trim();if(!n)return;datos.unshift({nombre:n,n:0});$('nombre').value='';guardar();pintar()};
+$('q').oninput=pintar;
+$('rest').onclick=function(){
+  try{var d=JSON.parse($('resp').value);if(!Array.isArray(d))throw 0;
+    datos=d.map(function(c){return{nombre:String(c.nombre),n:Math.min(T,Math.max(0,c.n|0))}});guardar();pintar();$('aviso').textContent='Respaldo restaurado.'}
+  catch(e){$('aviso').textContent='Ese texto no es un respaldo válido.'}
+};
+function vista(){
+  var m=location.hash.match(/^#sellos-([0-6])$/);
+  $('cli').hidden=!m;$('app').hidden=!!m;
+  if(!m)return;
+  var n=+m[1],s=$('cs');s.textContent='';
+  for(var i=1;i<=T;i++)s.appendChild(el('i',i<=n?'💅':String(i),i<=n?'ok':''));
+  $('ct').textContent=n>=T?'¡Ganaste tu descuento!':n>=3?'¡Ya tienes tu detallito! Te faltan '+(T-n)+' para el descuento.':'Llevas '+n+'. Te faltan '+(3-n)+' para tu detallito.';
+}
+window.onhashchange=vista;
+pintar();vista();
+</script></body></html>
